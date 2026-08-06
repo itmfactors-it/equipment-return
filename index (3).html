@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>ระบบคืนอุปกรณ์</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F3F5F4;
+    --paper: #FFFFFF;
+    --ink: #16211E;
+    --ink-soft: #5B6864;
+    --line: #DCE3E0;
+    --brand: #0F6659;
+    --brand-dark: #0A4D43;
+    --brand-tint: #E4F0EE;
+    --cat-chem: #B4530E;
+    --cat-chem-tint: #FBEBDD;
+    --cat-service: #1D6E8F;
+    --cat-service-tint: #E3F1F7;
+    --cat-office: #5B7A2A;
+    --cat-office-tint: #EEF3E4;
+    --danger: #B3261E;
+    --radius: 14px;
+    --shadow: 0 1px 2px rgba(22,33,30,0.06), 0 8px 24px -12px rgba(22,33,30,0.18);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Sarabun',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:110px;
+  }
+  h1,h2,h3,.display{
+    font-family:'Space Grotesk','Sarabun',sans-serif;
+    letter-spacing:-0.01em;
+  }
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  header.top{
+    background:var(--brand);
+    color:#fff;
+    padding:22px 18px 26px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.top::after{
+    content:"";
+    position:absolute;
+    right:-40px; top:-40px;
+    width:160px; height:160px;
+    border-radius:50%;
+    background:rgba(255,255,255,0.07);
+  }
+  header.top .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    opacity:0.8;
+    margin:0 0 6px;
+  }
+  header.top h1{
+    font-size:24px;
+    margin:0;
+    font-weight:700;
+  }
+  header.top p{
+    margin:6px 0 0;
+    font-size:14px;
+    opacity:0.85;
+    max-width:520px;
+  }
+  #connStatus{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    margin-top:12px;
+    font-size:12px;
+    font-family:'IBM Plex Mono',monospace;
+    background:rgba(255,255,255,0.12);
+    padding:5px 10px 5px 8px;
+    border-radius:100px;
+  }
+  #connStatus .dot{width:7px;height:7px;border-radius:50%;background:#FFCA5B;}
+  #connStatus.online .dot{background:#7BE0B0;}
+
+  .wrap{max-width:720px;margin:0 auto;padding:0 16px;}
+
+  .tabs{
+    display:flex;
+    gap:8px;
+    margin-top:-16px;
+    overflow-x:auto;
+    padding:4px 16px 6px;
+    -ms-overflow-style:none;
+    scrollbar-width:none;
+  }
+  .tabs::-webkit-scrollbar{display:none;}
+  .tab{
+    flex:0 0 auto;
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:100px;
+    padding:10px 16px;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink-soft);
+    cursor:pointer;
+    box-shadow:var(--shadow);
+    white-space:nowrap;
+    transition:all .15s ease;
+  }
+  .tab .count{
+    display:inline-block;
+    margin-left:6px;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    background:var(--brand-tint);
+    color:var(--brand-dark);
+    border-radius:100px;
+    padding:1px 6px;
+  }
+  .tab[data-cat="0"].active{background:var(--cat-chem-tint);border-color:var(--cat-chem);color:var(--cat-chem);}
+  .tab[data-cat="1"].active{background:var(--cat-service-tint);border-color:var(--cat-service);color:var(--cat-service);}
+  .tab[data-cat="2"].active{background:var(--cat-office-tint);border-color:var(--cat-office);color:var(--cat-office);}
+  .tab[data-cat="0"].active .count{background:var(--cat-chem);color:#fff;}
+  .tab[data-cat="1"].active .count{background:var(--cat-service);color:#fff;}
+  .tab[data-cat="2"].active .count{background:var(--cat-office);color:#fff;}
+
+  main{padding:14px 16px 24px;}
+
+  .search-row{
+    display:flex;gap:8px;margin-bottom:12px;
+  }
+  .search-row input[type="text"]{
+    flex:1;
+    padding:11px 14px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--paper);
+    font-family:'Sarabun',sans-serif;
+    font-size:14px;
+  }
+  .add-btn{
+    border:1px dashed var(--brand);
+    background:var(--brand-tint);
+    color:var(--brand-dark);
+    border-radius:10px;
+    padding:0 14px;
+    font-weight:600;
+    font-size:13.5px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+
+  .item-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .item-row{
+    background:var(--paper);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:12px 12px 12px 14px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+  }
+  .item-row.selected{
+    border-color:var(--brand);
+    box-shadow:0 0 0 1px var(--brand) inset;
+  }
+  .item-info{min-width:0;}
+  .item-info .name{
+    font-size:14.5px;
+    font-weight:600;
+    line-height:1.35;
+  }
+  .item-info .unit{
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:2px;
+  }
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap:0;
+    flex:0 0 auto;
+    border:1px solid var(--line);
+    border-radius:100px;
+    overflow:hidden;
+    background:#fff;
+  }
+  .stepper button{
+    width:32px;height:32px;
+    border:none;
+    background:var(--bg);
+    font-size:17px;
+    color:var(--ink);
+    cursor:pointer;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .stepper button:active{background:var(--brand-tint);}
+  .stepper input{
+    width:38px;
+    text-align:center;
+    border:none;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    font-weight:600;
+    -moz-appearance:textfield;
+  }
+  .stepper input::-webkit-outer-spin-button,
+  .stepper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+
+  .empty-note{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:13.5px;
+    padding:30px 10px;
+  }
+
+  /* Floating submit ticket */
+  .ticket{
+    position:fixed;
+    left:0;right:0;bottom:0;
+    max-width:720px;
+    margin:0 auto;
+    background:var(--paper);
+    border-top:2px dashed var(--line);
+    box-shadow:0 -8px 24px -8px rgba(22,33,30,0.18);
+    padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    transform:translateY(120%);
+    transition:transform .25s ease;
+    z-index:40;
+  }
+  .ticket.show{transform:translateY(0);}
+  .ticket .summary{font-size:13px;color:var(--ink-soft);}
+  .ticket .summary .n{
+    font-family:'IBM Plex Mono',monospace;
+    font-weight:700;
+    color:var(--ink);
+    font-size:15px;
+  }
+  .ticket button.go{
+    background:var(--brand);
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    padding:12px 20px;
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+    font-family:'Sarabun',sans-serif;
+  }
+
+  /* Modal */
+  .overlay{
+    position:fixed;inset:0;
+    background:rgba(22,33,30,0.45);
+    display:none;
+    align-items:flex-end;
+    justify-content:center;
+    z-index:60;
+  }
+  .overlay.show{display:flex;}
+  .sheet{
+    background:var(--paper);
+    width:100%;
+    max-width:720px;
+    border-radius:20px 20px 0 0;
+    padding:20px 18px calc(20px + env(safe-area-inset-bottom));
+    max-height:88vh;
+    overflow-y:auto;
+    animation:slideup .2s ease;
+  }
+  @keyframes slideup{from{transform:translateY(24px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .sheet h2{font-size:19px;margin:0 0 4px;}
+  .sheet .sub{font-size:13px;color:var(--ink-soft);margin:0 0 16px;}
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--ink-soft);
+  }
+  .field input, .field textarea, .field select{
+    width:100%;
+    padding:11px 13px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    font-family:'Sarabun',sans-serif;
+    font-size:14.5px;
+    background:#fff;
+  }
+  .field textarea{resize:vertical;min-height:60px;}
+  .review-list{
+    border:1px solid var(--line);
+    border-radius:12px;
+    overflow:hidden;
+    margin-bottom:16px;
+  }
+  .review-row{
+    display:flex;justify-content:space-between;gap:10px;
+    padding:10px 12px;
+    font-size:13.5px;
+    border-bottom:1px solid var(--line);
+  }
+  .review-row:last-child{border-bottom:none;}
+  .review-row .qty{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--brand-dark);flex:0 0 auto;}
+  .btn-row{display:flex;gap:10px;}
+  .btn-row button{
+    flex:1;
+    padding:13px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    font-weight:700;
+    font-size:14.5px;
+    cursor:pointer;
+    font-family:'Sarabun',sans-serif;
+  }
+  .btn-row .primary{background:var(--brand);border-color:var(--brand);color:#fff;}
+  .btn-row .secondary{background:#fff;color:var(--ink-soft);}
+
+  .toast{
+    position:fixed;
+    top:16px;left:50%;
+    transform:translateX(-50%) translateY(-30px);
+    background:var(--ink);
+    color:#fff;
+    padding:11px 18px;
+    border-radius:10px;
+    font-size:13.5px;
+    opacity:0;
+    transition:all .25s ease;
+    z-index:80;
+    box-shadow:var(--shadow);
+    max-width:90%;
+    text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  .banner-offline{
+    background:#FFF6E5;
+    border:1px solid #F3D98B;
+    color:#7A5B00;
+    font-size:12.5px;
+    padding:9px 14px;
+    border-radius:10px;
+    margin:12px 16px 0;
+  }
+  .banner-offline a{color:#7A5B00;}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="eyebrow">Mfactors · คลังอุปกรณ์</p>
+    <h1>ระบบคืนอุปกรณ์</h1>
+    <p>เลือกหมวดหมู่ ระบุจำนวนอุปกรณ์ที่คืน แล้วยืนยันรายการ ระบบจะบันทึกลง Google Sheet และแจ้งเตือนเข้า LINE ให้อัตโนมัติ</p>
+    <div id="connStatus"><span class="dot"></span><span id="connText">โหมดออฟไลน์ — ยังไม่เชื่อมต่อ Google Sheet</span></div>
+  </div>
+</header>
+
+<div id="offlineBanner" class="banner-offline wrap" style="display:none;">
+  ยังไม่ได้เชื่อมต่อกับ Google Sheet / LINE — ข้อมูลจะถูกเก็บไว้ในเครื่องนี้ชั่วคราวเท่านั้น
+  ดูวิธีเชื่อมต่อได้ที่ไฟล์ README.md
+</div>
+
+<div class="wrap">
+  <div class="tabs" id="tabs"></div>
+
+  <main>
+    <div class="search-row">
+      <input type="text" id="searchBox" placeholder="ค้นหาอุปกรณ์ในหมวดนี้...">
+      <button class="add-btn" id="addItemBtn">+ เพิ่มอุปกรณ์</button>
+    </div>
+    <div class="item-list" id="itemList"></div>
+  </main>
+</div>
+
+<div class="ticket" id="ticket">
+  <div class="summary">รายการที่เลือก<br><span class="n" id="ticketCount">0</span> รายการ</div>
+  <button class="go" id="openReview">ตรวจสอบและคืนอุปกรณ์ →</button>
+</div>
+
+<!-- Review / submit modal -->
+<div class="overlay" id="reviewOverlay">
+  <div class="sheet">
+    <h2>ยืนยันการคืนอุปกรณ์</h2>
+    <p class="sub">ตรวจสอบรายการก่อนบันทึก</p>
+    <div class="field">
+      <label for="teamSelect">ทีมที่คืน</label>
+      <select id="teamSelect">
+        <option value="">-- เลือกทีม --</option>
+        <option value="โซน VIP">โซน VIP</option>
+        <option value="โซน 6">โซน 6</option>
+        <option value="โซน 7">โซน 7</option>
+        <option value="โซน 8">โซน 8</option>
+        <option value="โซน 9">โซน 9</option>
+        <option value="โซน 10">โซน 10</option>
+        <option value="โซน 14">โซน 14</option>
+        <option value="เบลล์">เบลล์</option>
+        <option value="เปรม">เปรม</option>
+        <option value="สา">สา</option>
+        <option value="อื่นๆ">อื่นๆ (ระบุ)</option>
+      </select>
+    </div>
+    <div class="field" id="teamOtherField" style="display:none;">
+      <label for="teamOther">ระบุชื่อทีม</label>
+      <input type="text" id="teamOther" placeholder="พิมพ์ชื่อทีม">
+    </div>
+    <div class="field">
+      <label for="returnedBy">ผู้คืนอุปกรณ์</label>
+      <input type="text" id="returnedBy" placeholder="ชื่อ-นามสกุล / รหัสพนักงาน">
+    </div>
+    <div class="review-list" id="reviewList"></div>
+    <div class="field">
+      <label for="notes">รายละเอียดเพิ่มเติม (ใส่หรือไม่ใส่ก็ได้)</label>
+      <textarea id="notes" placeholder="เช่น อุปกรณ์ชำรุด, คืนแทนทีมอื่น ฯลฯ"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="secondary" id="cancelReview">แก้ไขรายการ</button>
+      <button class="primary" id="confirmReturn">ยืนยันการคืน</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add item modal -->
+<div class="overlay" id="addOverlay">
+  <div class="sheet">
+    <h2>เพิ่มอุปกรณ์ใหม่</h2>
+    <p class="sub">รายการนี้จะถูกเพิ่มเข้าหมวดหมู่ที่กำลังเปิดอยู่</p>
+    <div class="field">
+      <label for="newItemCat">หมวดหมู่</label>
+      <select id="newItemCat"></select>
+    </div>
+    <div class="field">
+      <label for="newItemName">ชื่ออุปกรณ์</label>
+      <input type="text" id="newItemName" placeholder="เช่น เหยื่อมดสูตรใหม่">
+    </div>
+    <div class="field">
+      <label for="newItemUnit">หน่วยนับ</label>
+      <input type="text" id="newItemUnit" placeholder="เช่น ขวด, หลอด, ชิ้น, ถุงเล็ก">
+    </div>
+    <div class="btn-row">
+      <button class="secondary" id="cancelAdd">ยกเลิก</button>
+      <button class="primary" id="confirmAdd">เพิ่มอุปกรณ์</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================================================================
+   CONFIG
+   หลังจากตั้งค่า Google Apps Script แล้ว (ดู apps-script/Code.gs และ README.md)
+   ให้นำ Web App URL มาใส่ตรงนี้ เช่น
+   SCRIPT_URL: "https://script.google.com/macros/s/AKfycbzgvOwB3QC85CQofezuVJpPDxhCD_wfY7d7soPFvkCyTt2c_IMAnD10MSshs7v2n1Au/exec"
+   ถ้าเว้นว่างไว้ แอปจะทำงานในโหมดออฟไลน์ (เก็บข้อมูลไว้ในเครื่องนี้เท่านั้น)
+====================================================================== */
+const CONFIG = {
+  SCRIPT_URL: "" // <-- ใส่ Web App URL ของ Google Apps Script ตรงนี้
+};
+
+/* ค่าเริ่มต้นของรายการอุปกรณ์ (ใช้ตอนยังไม่ได้เชื่อมต่อ Google Sheet) */
+const DEFAULT_ITEMS = {
+"ตัวยา & สารเคมี": [
+["M Bait","ชิ้น"],["Optigard เจลแมลงสาป","หลอด"],["Recuit ll (ถุง 20 กรัม)","ถุงเล็ก"],
+["Recuit.HD (ผง 20 กรัม)","ถุงเล็ก"],["Sumipro EW ซูมิโปร","ขวด"],["Terro Bait เหยื่อกำจัดมด","กล่องเล็ก"],
+["Terro Liquid 470 CC เหยื่อมด","ขวด"],["Terro เหยื่อมด PCO","หลอดใหญ่"],["Trelona Bait","ชิ้น"],
+["กำมะถัน","ถุงใหญ่"],["เข็ด (เหยื่อหนู)","ชิ้น"],["คลีแร็ต - ถุง 50 เม็ด","ถุงเล็ก"],
+["คอนโทรซ โรชเจล","ชิ้น"],["เจลกำจัดแมลงสาบ ADVION","หลอด"],["เชนไดร้ท์ สเตดฟาส 8 เอสซี","ขวด"],
+["ซันเจี่ย (กำจัดปลวกและมด)","ชิ้น"],["ซันเจี่ย (กำจัดแมลง)","ชิ้น"],["ซิเนอร์ฟอส เอสพี","ขวด"],
+["ซีจ (SIEGE)","หลอด"],["ซีจ (SIEGE)","กล่องเล็ก"],["เซกลีรา เจลกำจัดมดแมลงสาบ","หลอด"],
+["เซกลีรา เจลกำจัดมดแมลงสาบ","กล่องเล็ก"],["ไซเปอร์แทค 10 เอ็มซี","ขวด"],["โดมิโน 250 ซีซี","ขวด"],
+["ทรายกำจัดลูกน้ำยุง พาโร่ - ซอง 50 กรัม","ห่อ"],["เทโนปา Tenopa","ขวด"],["เทรโลนา - ถุง 20 กรัม","ถุงเล็ก"],
+["เทอร์เมคทริค","ขวด"],["ไนแบน-FG","แกลลอน"],["บ้านแมลงสาบ (พรีแม็กซ์ โปร) (แพค 5 ชิ้น)","แพค"],
+["เบนทาไซด์ 250 อีซี","ขวด"],["เบนทาไซด์ โปร 10","ขวด"],["ไบแทค","ขวด"],["พรีแม็ก 250 อีซี","ขวด"],
+["ฟิบฟอร์ซ 5 เอสซี","ขวด"],["ฟิปฟอร์ซ","ขวด"],["เฟนโดน่า Fendona","ขวด"],["แมกซ์ฟอร์ซ มด","หลอด"],
+["แม็กฟอร์จ ฟลีต (มด) - หลอด","หลอด"],["แมกฟอร์ซ 30g แมลงสาบ","หลอด"],["แมกฟอร์ซ 60g แมลงสาบ","หลอดใหญ่"],
+["แมกฟอร์ซ แมลงสาบ","หลอด"],["ยาซูมิไธออน","ขวด"],["ยาเซนไดร้ท์","ขวด"],["ยาพรีแม็กซ์","ขวด"],
+["ยาเพสกาด สเปซ","ขวด"],["ยาเพสกาด อัลฟา","ขวด"],["ยาฟิบฟอร์ช (พาวเดอร์)","ถุงเล็ก"],["ยาวาซารี เอสซี","แกลลอน"],
+["รีครูท โฟล์","หลอด"],["รีครูท โฟล์ (20 กรัม)","ถุงเล็ก"],["รีครูททู (20 กรัม)","ถุงเล็ก"],
+["รีครูททู (กระดาษ)","ถุงเล็ก"],["รีครูททู (หลอดเปล่า)","หลอด"],["รีครูทเอ็ม","ชิ้น"],["รีครูทเอ็ม","แท่ง"],
+["เหยื่อ AG (20 กรัม)","ถุงเล็ก"],["เหยื่อ AG (W) - 20 กรัม","ชิ้น"],["เหยื่อ AG Flexpack (20 กรัม)","ถุงเล็ก"],
+["เหยื่อAG","กล่องเล็ก"],["เหยื่อมด (ผง) Niban","ขวด"],["เหยื่อมด ฟอร์มิกซ์","หลอด"],
+["เหยื่อหนู (ถุง 100 เม็ด)","ถุงใหญ่"],["เหยื่อหนู (ถุง 50 เม็ด)","ถุงเล็ก"],["อแวนด้า (ยาฆ่าเชื้อโรค)","ขวด"],
+["ออพทิการ์ดแอนท์ (เจลมด)","หลอด"],["อัลฟ่า-โกลด์","ขวด"],["อาร์ทควัน","ชิ้น"],["อิมิฟอส เอสซี","ขวด"],
+["เอฟ-โปรนิล","ขวด"],["แอคเทลิค","ขวด"]
+],
+"อุปกรณ์เซอร์วิส": [
+["Controz Lizard กับดักจิ้งจก - แพค 3 ชิ้น","แพค"],["Corring เก่า","ชิ้น"],["Extractor","ชิ้น"],
+["Extractor เก่า","ชิ้น"],["Fog","ชิ้น"],["Kitchen Cleaner","ขวด"],["Lizard Glue for Trap กาวจิ้งจก","เล่ม"],
+["Lizard Trap กล่องจิ้งจก","กล่องเล็ก"],["Station - Extractor (เก่า)","ชิ้น"],["Station (เก่า)","ชิ้น"],
+["Station full set (เก่า)","ชิ้น"],["Station Re.HD","ลัง"],["Station Re.HD","ชิ้น"],["Station ใหม่","ชิ้น"],
+["Station ใหม่","ลัง"],["Station_corrig (เก่า)","ชิ้น"],["กล่อง AG (เก่า)","ชิ้น"],["กล่อง AG (ติดเหยื่อ)","ชิ้น"],
+["กล่องดักหนู (กล่องเล็ก)","แพค"],["กล่องดักหนู (ชิ้น)","ชิ้น"],["กล่องดำ (เก่า)","ชิ้น"],["กาวสองหน้า","ลัง"],
+["กาวสองหน้า","ม้วน"],["แก๊สกระป๋อง","ชิ้น"],["ข้าวสารวรรณภพ - 1 กิโลกรัม","ถุงเล็ก"],["ชุดตรวจ ATK Flowflex","ชิ้น"],
+["เซอร์เวย์โน๊ต (Survey Note)","แพค"],["เซอร์เวย์โน๊ต (Survey Note)","เล่ม"],["ถาดกาวดักหนู (ใหญ่)","คู่"],
+["ถาดกาวดักหนู (ใหญ่)","ลัง"],["ถาดกาวหนู (เล็ก)","ลัง"],["ถาดกาวหนู (เล็ก)","คู่"],["ถุงมือ","ชิ้น"],
+["ผ้าปิดจมูก","ชิ้น"],["ฝา Station - เก่า","ชิ้น"],["ฝา Station - ใหม่","ชิ้น"],["ฝาคลอริ่ง","ชิ้น"],
+["ฝาคลอริ่ง","ลัง"],["ฝาคลอริ่ง (เก่า)","ชิ้น"],["แมกฟอร์ซ Bait Station แมลงสาป","ชิ้น"],["ไม้เหยื่อ Dows","ชิ้น"],
+["ไม้เหยื่อ Dows","ลัง"],["ไม้เหยื่อ Dows (ถุง 50 ชิ้น)","ถุงเล็ก"],["ไม้เหยื่อ MFactors","ชิ้น"],
+["ไม้เหยื่อ MFactors (ถุง 50 ชิ้น)","ถุงเล็ก"],["แลคซีน","ลัง"],["แลคซีน","ม้วน"],["สติ๊กเกอร์ติดกล่อง","ชิ้น"],
+["สถานีวางเหยื่อ มด/แมลงสาป","ชิ้น"],["ฮ-ข้าวสารวรรณภพ","ชิ้น"],["ฮอย ฮอย (กล่อง)","ชิ้น"],["ฮอย ฮอย (ลัง)","ลัง"]
+],
+"อุปกรณ์ประจำออฟฟิศ": [
+["กาวสองหน้า(หน้า)service","ม้วน"],["แก้วเก็บความเย็น MFACTORS - สีกรมท่า","ชิ้น"],
+["แก้วเก็บความเย็น MFACTORS - สีขาว","ชิ้น"],["แก้วเก็บความเย็น MFACTORS - สีเขียว","ชิ้น"],
+["แก้วเก็บความเย็น MFACTORS - สีเขียวทหาร","ชิ้น"],["แก้วเก็บความเย็น MFACTORS - สีดำ","ชิ้น"],
+["แก้วเก็บความเย็น MFACTORS - สีเทา","ชิ้น"],["ถุงผ้า MFACTORS สีขาว","ชิ้น"],["ถุงผ้า MFACTORS สีเขียว","ชิ้น"],
+["ถุงมือยาง","กล่องเล็ก"]
+]
+};
+
+const CATEGORIES = Object.keys(DEFAULT_ITEMS);
+const LS_ITEMS_KEY = "eq_return_items_v1";
+const LS_HISTORY_KEY = "eq_return_history_v1";
+
+let items = {};           // { category: [{item, unit}] }
+let activeCat = CATEGORIES[0];
+let selections = {};      // { "cat||item||unit": qty }
+
+/* ---------- init ---------- */
+async function init(){
+  const offline = !CONFIG.SCRIPT_URL;
+  document.getElementById("offlineBanner").style.display = offline ? "block" : "none";
+  const connEl = document.getElementById("connStatus");
+  const connText = document.getElementById("connText");
+  if(!offline){
+    connEl.classList.add("online");
+    connText.textContent = "เชื่อมต่อ Google Sheet แล้ว";
+  }
+
+  if(offline){
+    const stored = localStorage.getItem(LS_ITEMS_KEY);
+    items = stored ? JSON.parse(stored) : structuredClone(DEFAULT_ITEMS);
+  } else {
+    try{
+      const res = await fetch(CONFIG.SCRIPT_URL + "?action=getItems");
+      const data = await res.json();
+      // normalize to {item,unit} arrays -> keep as [item,unit] pairs for consistency
+      items = {};
+      CATEGORIES.forEach(c => items[c] = []);
+      Object.keys(data).forEach(cat=>{
+        if(!items[cat]) items[cat] = [];
+        data[cat].forEach(row => items[cat].push([row.item, row.unit]));
+      });
+      CATEGORIES.forEach(c => { if(!items[c] || items[c].length===0) items[c] = DEFAULT_ITEMS[c]; });
+    }catch(err){
+      console.error("โหลดรายการจาก Google Sheet ไม่สำเร็จ ใช้ค่าเริ่มต้นแทน", err);
+      items = structuredClone(DEFAULT_ITEMS);
+    }
+  }
+
+  renderTabs();
+  renderAddCatOptions();
+  renderItems();
+}
+
+function saveLocalItems(){
+  localStorage.setItem(LS_ITEMS_KEY, JSON.stringify(items));
+}
+
+/* ---------- tabs ---------- */
+function renderTabs(){
+  const tabWrap = document.getElementById("tabs");
+  tabWrap.innerHTML = "";
+  CATEGORIES.forEach((cat, i)=>{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (cat===activeCat ? " active" : "");
+    btn.dataset.cat = i;
+    const catCount = Object.keys(selections).filter(k=>k.startsWith(cat+"||") && selections[k]>0).length;
+    btn.innerHTML = cat + (catCount>0 ? `<span class="count">${catCount}</span>` : "");
+    btn.onclick = ()=>{ activeCat = cat; document.getElementById("searchBox").value=""; renderTabs(); renderItems(); };
+    tabWrap.appendChild(btn);
+  });
+}
+
+/* ---------- item list ---------- */
+function keyFor(cat,item,unit){ return cat+"||"+item+"||"+unit; }
+
+function renderItems(){
+  const list = document.getElementById("itemList");
+  list.innerHTML = "";
+  const q = document.getElementById("searchBox").value.trim().toLowerCase();
+  const rows = (items[activeCat]||[]).filter(([name])=> !q || name.toLowerCase().includes(q));
+
+  if(rows.length===0){
+    list.innerHTML = `<div class="empty-note">ไม่พบอุปกรณ์ที่ค้นหา ลองกด "+ เพิ่มอุปกรณ์" เพื่อเพิ่มรายการใหม่</div>`;
+    return;
+  }
+
+  rows.forEach(([name, unit])=>{
+    const key = keyFor(activeCat, name, unit);
+    const qty = selections[key] || 0;
+    const row = document.createElement("div");
+    row.className = "item-row" + (qty>0 ? " selected" : "");
+    row.innerHTML = `
+      <div class="item-info">
+        <div class="name">${escapeHtml(name)}</div>
+        <div class="unit">หน่วย: ${escapeHtml(unit)}</div>
+      </div>
+      <div class="stepper">
+        <button class="dec" aria-label="ลดจำนวน">−</button>
+        <input type="number" min="0" inputmode="numeric" value="${qty}">
+        <button class="inc" aria-label="เพิ่มจำนวน">+</button>
+      </div>`;
+    const input = row.querySelector("input");
+    row.querySelector(".dec").onclick = ()=> setQty(key, Math.max(0, (selections[key]||0) - 1), row, input);
+    row.querySelector(".inc").onclick = ()=> setQty(key, (selections[key]||0) + 1, row, input);
+    input.onchange = ()=> setQty(key, Math.max(0, parseInt(input.value||"0",10)), row, input);
+    list.appendChild(row);
+  });
+}
+
+function setQty(key, val, row, input){
+  if(val<=0){ delete selections[key]; } else { selections[key] = val; }
+  input.value = val>0 ? val : 0;
+  row.classList.toggle("selected", val>0);
+  renderTabs();
+  updateTicket();
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, m => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+}
+
+document.getElementById("searchBox").addEventListener("input", renderItems);
+
+/* ---------- ticket / floating bar ---------- */
+function updateTicket(){
+  const ticket = document.getElementById("ticket");
+  const count = Object.values(selections).filter(v=>v>0).length;
+  document.getElementById("ticketCount").textContent = count;
+  ticket.classList.toggle("show", count>0);
+}
+
+/* ---------- add item ---------- */
+function renderAddCatOptions(){
+  const sel = document.getElementById("newItemCat");
+  sel.innerHTML = CATEGORIES.map(c=>`<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join("");
+}
+document.getElementById("addItemBtn").onclick = ()=>{
+  document.getElementById("newItemCat").value = activeCat;
+  document.getElementById("newItemName").value = "";
+  document.getElementById("newItemUnit").value = "";
+  document.getElementById("addOverlay").classList.add("show");
+};
+document.getElementById("cancelAdd").onclick = ()=> document.getElementById("addOverlay").classList.remove("show");
+document.getElementById("confirmAdd").onclick = async ()=>{
+  const cat = document.getElementById("newItemCat").value;
+  const name = document.getElementById("newItemName").value.trim();
+  const unit = document.getElementById("newItemUnit").value.trim() || "ชิ้น";
+  if(!name){ showToast("กรุณาระบุชื่ออุปกรณ์"); return; }
+
+  items[cat] = items[cat] || [];
+  items[cat].push([name, unit]);
+
+  if(CONFIG.SCRIPT_URL){
+    try{
+      await postToScript({ action:"addItem", category:cat, item:name, unit:unit });
+    }catch(err){
+      console.error(err);
+      showToast("เพิ่มอุปกรณ์ในเครื่องสำเร็จ แต่ส่งขึ้น Google Sheet ไม่สำเร็จ");
+    }
+  } else {
+    saveLocalItems();
+  }
+
+  document.getElementById("addOverlay").classList.remove("show");
+  activeCat = cat;
+  renderTabs();
+  renderItems();
+  showToast(`เพิ่ม "${name}" แล้ว`);
+};
+
+/* ---------- review / submit ---------- */
+document.getElementById("openReview").onclick = ()=>{
+  const list = document.getElementById("reviewList");
+  list.innerHTML = "";
+  const keys = Object.keys(selections).filter(k=>selections[k]>0);
+  keys.forEach(k=>{
+    const [cat, name, unit] = k.split("||");
+    const row = document.createElement("div");
+    row.className = "review-row";
+    row.innerHTML = `<span>${escapeHtml(name)} <span style="color:var(--ink-soft)">(${escapeHtml(cat)})</span></span><span class="qty">${selections[k]} ${escapeHtml(unit)}</span>`;
+    list.appendChild(row);
+  });
+  document.getElementById("reviewOverlay").classList.add("show");
+};
+document.getElementById("cancelReview").onclick = ()=> document.getElementById("reviewOverlay").classList.remove("show");
+
+document.getElementById("teamSelect").addEventListener("change", function(){
+  document.getElementById("teamOtherField").style.display = this.value === "อื่นๆ" ? "block" : "none";
+});
+
+document.getElementById("confirmReturn").onclick = async ()=>{
+  const teamSelect = document.getElementById("teamSelect").value;
+  const teamOther = document.getElementById("teamOther").value.trim();
+  const returnedBy = document.getElementById("returnedBy").value.trim();
+  const notes = document.getElementById("notes").value.trim();
+  const keys = Object.keys(selections).filter(k=>selections[k]>0);
+  if(keys.length===0){ showToast("ยังไม่ได้เลือกอุปกรณ์"); return; }
+  if(!teamSelect){ showToast("กรุณาเลือกทีมที่คืน"); return; }
+  if(teamSelect === "อื่นๆ" && !teamOther){ showToast("กรุณาระบุชื่อทีม"); return; }
+  const team = teamSelect === "อื่นๆ" ? teamOther : teamSelect;
+
+  const payloadItems = keys.map(k=>{
+    const [category, item, unit] = k.split("||");
+    return { category, item, unit, qty: selections[k] };
+  });
+
+  const btn = document.getElementById("confirmReturn");
+  btn.disabled = true;
+  btn.textContent = "กำลังบันทึก...";
+
+  try{
+    if(CONFIG.SCRIPT_URL){
+      await postToScript({ action:"submitReturn", team, returnedBy, notes, items: payloadItems });
+    } else {
+      const history = JSON.parse(localStorage.getItem(LS_HISTORY_KEY) || "[]");
+      history.push({ timestamp: new Date().toISOString(), team, returnedBy, notes, items: payloadItems });
+      localStorage.setItem(LS_HISTORY_KEY, JSON.stringify(history));
+    }
+    selections = {};
+    document.getElementById("teamSelect").value = "";
+    document.getElementById("teamOther").value = "";
+    document.getElementById("teamOtherField").style.display = "none";
+    document.getElementById("returnedBy").value = "";
+    document.getElementById("notes").value = "";
+    document.getElementById("reviewOverlay").classList.remove("show");
+    renderTabs();
+    renderItems();
+    updateTicket();
+    showToast("บันทึกการคืนอุปกรณ์เรียบร้อยแล้ว");
+  }catch(err){
+    console.error(err);
+    showToast("บันทึกไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+  }finally{
+    btn.disabled = false;
+    btn.textContent = "ยืนยันการคืน";
+  }
+};
+
+/* ---------- helpers ---------- */
+function postToScript(body){
+  // ใช้ text/plain เพื่อเลี่ยง CORS preflight ของ Google Apps Script
+  return fetch(CONFIG.SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(body)
+  }).then(r=>r.json());
+}
+
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove("show"), 2600);
+}
+
+init();
+</script>
+</body>
+</html>
